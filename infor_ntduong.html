@@ -171,8 +171,83 @@
     border:1px solid var(--line);
     background:var(--surface);
     color:var(--text-dim);
+    appearance:none;
+    -webkit-tap-highlight-color:transparent;
+    cursor:pointer;
+    transition:transform .12s ease, background .15s ease, border-color .15s ease;
   }
+  .tag:active{ transform:scale(.94); }
+  .tag:hover{ background:var(--surface-hover); }
+  .tag:focus-visible{ outline:2px solid var(--teal); outline-offset:2px; }
   .tag.on{ color:var(--teal); border-color:rgba(47,230,201,0.4); }
+
+  /* ---- BẢNG KINH NGHIỆM (bottom sheet) ---- */
+  .sheet-overlay{
+    position:fixed;
+    inset:0;
+    background:rgba(10,8,26,0.55);
+    backdrop-filter:blur(3px);
+    opacity:0;
+    pointer-events:none;
+    transition:opacity .25s ease;
+    z-index:50;
+    display:flex;
+    align-items:flex-end;
+    justify-content:center;
+  }
+  .sheet-overlay.open{ opacity:1; pointer-events:auto; }
+
+  .sheet{
+    width:100%;
+    max-width:460px;
+    background:var(--bg-2);
+    border:1px solid var(--line);
+    border-bottom:none;
+    border-radius:24px 24px 0 0;
+    padding:14px 22px max(22px, var(--safe-b));
+    transform:translateY(35%) rotateX(8deg);
+    transform-origin:bottom center;
+    transition:transform .35s cubic-bezier(.2,.8,.2,1);
+    box-shadow:0 -24px 60px -20px rgba(0,0,0,0.6);
+    position:relative;
+  }
+  .sheet-overlay.open .sheet{ transform:translateY(0) rotateX(0); }
+
+  .sheet-handle{
+    width:36px; height:4px;
+    background:var(--line);
+    border-radius:100px;
+    margin:0 auto 18px;
+  }
+
+  .sheet-close{
+    position:absolute;
+    top:14px; right:16px;
+    width:28px; height:28px;
+    border-radius:50%;
+    border:1px solid var(--line);
+    background:var(--surface);
+    color:var(--text-dim);
+    display:flex; align-items:center; justify-content:center;
+    cursor:pointer;
+    appearance:none;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .sheet-close svg{ width:14px; height:14px; }
+
+  .sheet h4{
+    font-family:'Space Grotesk', sans-serif;
+    font-size:18px;
+    font-weight:700;
+    color:var(--teal);
+    margin-bottom:10px;
+    padding-right:30px;
+  }
+  .sheet p{
+    font-size:14px;
+    color:var(--text-dim);
+    line-height:1.75;
+  }
 
   /* ---- ABOUT ---- */
   .about{
@@ -401,12 +476,12 @@
   </section>
 
   <div class="tags reveal">
-    <span class="tag on">#.NET</span>
-    <span class="tag">#HIS/EMR</span>
-    <span class="tag">#SQLServer</span>
-    <span class="tag on">#BànPhímCơ</span>
-    <span class="tag">#SideProject</span>
-    <span class="tag">#Next.js</span>
+    <button class="tag on" data-topic="dotnet">#.NET</button>
+    <button class="tag" data-topic="hisemr">#HIS/EMR</button>
+    <button class="tag" data-topic="sqlserver">#SQLServer</button>
+    <button class="tag on" data-topic="keyboard">#BànPhímCơ</button>
+    <button class="tag" data-topic="sideproject">#SideProject</button>
+    <button class="tag" data-topic="nextjs">#Next.js</button>
   </div>
 
   <div class="about reveal tilt">
@@ -499,8 +574,72 @@
 
 </div>
 
+<div class="sheet-overlay" id="sheetOverlay">
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+    <div class="sheet-handle"></div>
+    <button class="sheet-close" id="sheetClose" aria-label="Đóng">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg>
+    </button>
+    <h4 id="sheetTitle"></h4>
+    <p id="sheetBody"></p>
+  </div>
+</div>
+
 <script>
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // Nội dung kinh nghiệm ứng với từng tag — sửa lại thoải mái cho đúng ý bạn
+  const TOPICS = {
+    dotnet: {
+      title: '#.NET',
+      body: 'Lập trình viên Full-stack .NET, phát triển và duy trì các hệ thống phần mềm quy mô lớn cho bệnh viện. Kinh nghiệm với ASP.NET WebAPI, EF Core, xây dựng middleware nền Topshelf/Hangfire để xử lý các luồng nghiệp vụ chạy nền và tích hợp dữ liệu.'
+    },
+    hisemr: {
+      title: '#HIS/EMR',
+      body: 'Trực tiếp phát triển & vận hành nhiều dự án Hệ thống thông tin bệnh viện (HIS) và Bệnh án điện tử (EMR). Tích hợp đơn thuốc điện tử quốc gia, các API bảo hiểm y tế (BHYT), kết nối LIS, PACS và hóa đơn điện tử cho quy trình khám chữa bệnh.'
+    },
+    sqlserver: {
+      title: '#SQL Server',
+      body: 'Quản trị nhiều instance SQL Server production, xử lý các sự cố blocking/deadlock, tối ưu truy vấn T-SQL, viết stored procedure phục vụ báo cáo nghiệp vụ, và xử lý các vấn đề vận hành như hết dung lượng lưu trữ.'
+    },
+    keyboard: {
+      title: '#Bàn phím cơ',
+      body: 'Đam mê cá nhân ngoài giờ làm — mày mò switch, keycap, layout gõ tay. Đây cũng là cách để "đổi gió" đầu óc sau những giờ code căng thẳng.'
+    },
+    sideproject: {
+      title: '#Side Project',
+      body: 'Đang tự xây dựng một nền tảng SaaS hỗ trợ kiểm tra rủi ro trong yêu cầu bảo hiểm y tế, kết hợp bộ quy tắc kiểm tra tự động với AI để phát hiện các điểm bất thường trước khi gửi hồ sơ.'
+    },
+    nextjs: {
+      title: '#Next.js',
+      body: 'Dùng Next.js + TypeScript làm nền tảng cho các dự án SaaS cá nhân — từ giao diện người dùng đến xử lý dữ liệu, xây dựng các luồng nạp và kiểm duyệt dữ liệu quy mô lớn.'
+    }
+  };
+
+  const overlay = document.getElementById('sheetOverlay');
+  const sheetTitle = document.getElementById('sheetTitle');
+  const sheetBody = document.getElementById('sheetBody');
+  const sheetClose = document.getElementById('sheetClose');
+
+  function openSheet(topicKey){
+    const t = TOPICS[topicKey];
+    if(!t) return;
+    sheetTitle.textContent = t.title;
+    sheetBody.textContent = t.body;
+    overlay.classList.add('open');
+    document.body.style.overflow = 'hidden';
+  }
+  function closeSheet(){
+    overlay.classList.remove('open');
+    document.body.style.overflow = '';
+  }
+
+  document.querySelectorAll('.tag[data-topic]').forEach(btn=>{
+    btn.addEventListener('click', ()=>openSheet(btn.dataset.topic));
+  });
+  sheetClose.addEventListener('click', closeSheet);
+  overlay.addEventListener('click', e=>{ if(e.target === overlay) closeSheet(); });
+  document.addEventListener('keydown', e=>{ if(e.key === 'Escape') closeSheet(); });
 
   // Hiệu ứng xuất hiện khi cuộn tới (lật 3D)
   const items = document.querySelectorAll('.reveal');
